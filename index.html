@@ -145,6 +145,23 @@ svg.chart .gl{stroke:var(--line);stroke-width:1}
 .toast{position:fixed;left:50%;bottom:calc(90px + var(--safe-b));transform:translateX(-50%) translateY(20px);background:rgba(30,30,30,.92);color:#fff;
   padding:10px 16px;border-radius:999px;font-size:14px;z-index:40;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap}
 .toast.on{opacity:1;transform:translateX(-50%)}
+/* Target and records */
+:root{--good:#1E7B34;--warn:#A05A00;--bad:#C4271C}
+@media (prefers-color-scheme: dark){:root{--good:#32D74B;--warn:#FF9F0A;--bad:#FF6961}}
+.good{color:var(--good)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.tgt{padding:12px 14px}
+.tgt .top{display:flex;justify-content:space-between;align-items:baseline}
+.tgt .top b{font-size:22px;font-variant-numeric:tabular-nums}
+.tgt .status{font-weight:700;font-size:16px}
+.tgt .track{position:relative;height:10px;border-radius:5px;background:var(--line);margin:8px 0}
+.tgt .fill{height:100%;border-radius:5px;background:currentColor}
+.tgt .mark{position:absolute;top:-3px;width:3px;height:16px;margin-left:-1.5px;border-radius:2px;background:var(--text)}
+.rec .t{font-size:13px;color:var(--muted);font-weight:600}
+.rec .v{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;margin:2px 0}
+.rec .now{margin-top:8px;padding-top:8px;border-top:.5px solid var(--line);font-size:15px}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper b{min-width:28px;text-align:center;font-variant-numeric:tabular-nums}
+.stepper .iconbtn{font-size:24px;background:var(--sel)}
 p.help{font-size:14px;color:var(--muted);margin:6px 6px 0}
 </style>
 </head>
@@ -156,6 +173,7 @@ p.help{font-size:14px;color:var(--muted);margin:6px 6px 0}
 
   <!-- CALENDAR -->
   <section class="view on" id="v-cal">
+    <div id="target"></div>
     <div class="card">
       <div class="calhead">
         <button class="iconbtn" id="prevM" aria-label="Previous month"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
@@ -192,6 +210,9 @@ p.help{font-size:14px;color:var(--muted);margin:6px 6px 0}
     <div class="card" id="totals"></div>
   </section>
 
+  <!-- RECORDS -->
+  <section class="view" id="v-recs"><div id="recs"></div></section>
+
   <!-- ACTIVITIES -->
   <section class="view" id="v-acts">
     <h3>Main activities</h3>
@@ -214,12 +235,14 @@ p.help{font-size:14px;color:var(--muted);margin:6px 6px 0}
     </div>
     <h3>Preferences</h3>
     <div class="card" style="padding:2px 14px">
+      <div class="row"><span>Active days target<div class="muted small">Per month</div></span><span class="stepper"><button class="iconbtn" id="tgtDown" aria-label="Lower target">−</button><b id="tgtVal"></b><button class="iconbtn" id="tgtUp" aria-label="Raise target">+</button></span></div>
       <div class="row"><span>Week starts on Monday</span><label class="switch"><input type="checkbox" id="wsMon"><span></span></label></div>
       <div class="row"><span>Show archived activities</span><label class="switch"><input type="checkbox" id="showArch"><span></span></label></div>
     </div>
     <h3>Data</h3>
     <div class="card">
-      <div class="muted small" id="dataInfo" style="margin-bottom:12px"></div>
+      <div class="muted small" id="dataInfo" style="margin-bottom:6px"></div>
+      <div class="muted small" id="whereInfo" style="margin-bottom:12px"></div>
       <button class="bigbtn danger" id="eraseBtn">Erase all data</button>
     </div>
     <p class="help">Everything is stored on this phone only. Export a backup now and then, and keep it somewhere sensible like iCloud Drive. To install, open this page in Safari, tap Share, then “Add to Home Screen”.</p>
@@ -229,6 +252,7 @@ p.help{font-size:14px;color:var(--muted);margin:6px 6px 0}
 <nav class="tabs" id="tabs">
   <button data-v="cal" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>Calendar</button>
   <button data-v="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 20V12M10 20V5M15 20v-9M20 20V8"/></svg>Graphs</button>
+  <button data-v="recs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v6a5 5 0 01-10 0zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3M12 15v4M8 20h8"/></svg>Records</button>
   <button data-v="acts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="5" cy="6" r="1.6"/><circle cx="5" cy="12" r="1.6"/><circle cx="5" cy="18" r="1.6"/><path d="M10 6h10M10 12h10M10 18h10"/></svg>Activities</button>
   <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Settings</button>
 </nav>
@@ -259,13 +283,15 @@ function seed(){
   const a1={id:uid(),name:'Speed running',colour:'#FF453A',archived:false};
   const a2={id:uid(),name:'Duration running',colour:'#0A84FF',archived:false};
   const m1={id:uid(),name:'with weights',archived:false};
-  return {version:1,activities:[a1,a2],modifiers:[m1],logs:[],settings:{weekStart:1,showArchived:false,lastBackup:null}};
+  return {version:1,activities:[a1,a2],modifiers:[m1],logs:[],settings:{weekStart:1,showArchived:false,lastBackup:null,target:21},meta:{created:Date.now(),savedAt:0}};
 }
 function normalise(s){
   const out={version:1,
     activities:Array.isArray(s.activities)?s.activities.filter(a=>a&&a.id&&a.name).map(a=>({id:String(a.id),name:String(a.name),colour:a.colour||PALETTE[0],archived:!!a.archived})):[],
     modifiers:Array.isArray(s.modifiers)?s.modifiers.filter(m=>m&&m.id&&m.name).map(m=>({id:String(m.id),name:String(m.name),archived:!!m.archived})):[],
-    logs:[],settings:Object.assign({weekStart:1,showArchived:false,lastBackup:null},s.settings||{})};
+    logs:[],settings:Object.assign({weekStart:1,showArchived:false,lastBackup:null,target:21},s.settings||{}),
+    meta:{created:Number(s.meta&&s.meta.created)||Date.now(),savedAt:Number(s.meta&&s.meta.savedAt)||0}};
+  const tg=Math.round(Number(out.settings.target)); out.settings.target=tg>=1&&tg<=28?tg:21;
   const aIds=new Set(out.activities.map(a=>a.id)), mIds=new Set(out.modifiers.map(m=>m.id));
   out.logs=(Array.isArray(s.logs)?s.logs:[]).filter(l=>l&&aIds.has(String(l.activityId))&&/^\d{4}-\d{2}-\d{2}$/.test(l.date))
     .map(l=>({id:String(l.id||uid()),date:l.date,activityId:String(l.activityId),
@@ -273,18 +299,48 @@ function normalise(s){
       note:l.note?String(l.note):'',created:Number(l.created)||Date.now()}));
   return out;
 }
+/* Two copies are kept: localStorage (fast, synchronous) and an IndexedDB mirror.
+   On start-up whichever copy was saved most recently wins. Nothing is ever
+   overwritten until we know what was there. */
+let fresh=false; // true when no saved data was found at all
 function load(){
-  try{const raw=localStorage.getItem(KEY); if(raw) return normalise(JSON.parse(raw));}
-  catch(e){storageOK=false}
-  return seed();
+  let raw=null;
+  try{raw=localStorage.getItem(KEY)}catch(e){storageOK=false}
+  if(raw){
+    try{return normalise(JSON.parse(raw))}
+    catch(e){try{localStorage.setItem(KEY+'.unreadable.'+Date.now(),raw)}catch(_){}} // keep the evidence, never bin it
+  }
+  fresh=true; return seed();
 }
+const IDB={
+  open(){return new Promise((res,rej)=>{if(!window.indexedDB)return rej(new Error('no idb'));
+    const r=indexedDB.open('activityTracker',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');
+    r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
+  async get(){const db=await this.open();return new Promise((res,rej)=>{const q=db.transaction('kv').objectStore('kv').get('state');q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error)})},
+  async put(v){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,'state');t.oncomplete=res;t.onerror=()=>rej(t.error)})}
+};
+let idbReady=false;
 function save(){
-  try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true}
+  state.meta.savedAt=Date.now(); fresh=false;
+  const json=JSON.stringify(state);
+  try{localStorage.setItem(KEY,json);storageOK=true}
   catch(e){storageOK=false}
+  if(idbReady)IDB.put(json).catch(()=>{});
   renderWarn();
 }
 let state=load();
-try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+let persisted=null;
+try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().then(v=>{persisted=v}).catch(()=>{}); }catch(e){}
+// Reconcile with the IndexedDB mirror once it has been read
+IDB.get().then(json=>{
+  idbReady=true;
+  let mirror=null; try{if(json)mirror=normalise(JSON.parse(json))}catch(e){}
+  if(mirror&&(fresh||mirror.meta.savedAt>state.meta.savedAt)){
+    state=mirror; fresh=false;
+    try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
+    render(); toast('Data restored from the spare copy');
+  }else if(!fresh){IDB.put(JSON.stringify(state)).catch(()=>{})}
+}).catch(()=>{idbReady=false});
 
 /* ---------- Helpers ---------- */
 const actById=id=>state.activities.find(a=>a.id===id);
@@ -297,11 +353,19 @@ function modsName(ids){return joinAnd(ids.map(modById).filter(Boolean).map(m=>m.
 function joinAnd(arr){return arr.length<2?arr.join(''):arr.slice(0,-1).join(', ')+' and '+arr[arr.length-1]}
 function byDate(){const m={};for(const l of state.logs)(m[l.date]||(m[l.date]=[])).push(l);for(const k in m)m[k].sort((a,b)=>a.created-b.created);return m}
 function prettyDate(k){const d=parseKey(k);return DAYS[d.getDay()]+' '+d.getDate()+' '+MONTHS[d.getMonth()]+(d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():'')}
-function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('on'),1800)}
+function toast(msg,ms){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('on'),ms||1800)}
 function visibleActs(){return state.activities.filter(a=>!a.archived)}
 function visibleMods(){return state.modifiers.filter(m=>!m.archived)}
+const IS_IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const IS_APP=window.navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+function daysSince(k){return k?Math.floor((parseKey(todayKey())-parseKey(k.slice(0,10)))/864e5):Infinity}
 function renderWarn(){
-  $('#storageWarn').innerHTML=storageOK?'':'<div class="banner">This browser is refusing to save data (private browsing, perhaps?). Anything you log will vanish when you close it.</div>';
+  let h='';
+  if(!storageOK)h+='<div class="banner">This browser is refusing to save data (private browsing, perhaps?). Anything you log will vanish when you close it.</div>';
+  if(IS_IOS&&!IS_APP)h+='<div class="banner"><b>You’re in a browser tab, not the Home Screen app.</b> iPhone keeps their data completely separate, so anything logged here won’t appear in the app, and vice versa. Open it from the Home Screen icon instead.</div>';
+  else if(state.logs.length>=5&&daysSince(state.settings.lastBackup)>=7)h+='<div class="banner" style="background:var(--card);color:var(--text);box-shadow:var(--shadow)">'+(state.settings.lastBackup?'No backup for '+daysSince(state.settings.lastBackup)+' days.':'You haven’t made a backup yet.')+' <button class="textbtn" style="font-size:15px;font-weight:600" id="nagBackup">Back up now</button></div>';
+  $('#storageWarn').innerHTML=h;
+  const nb=$('#nagBackup'); if(nb)nb.onclick=()=>$('#exportBtn').click();
 }
 
 /* ---------- UI state ---------- */
@@ -309,7 +373,7 @@ const now=new Date();
 const ui={view:'cal',calY:now.getFullYear(),calM:now.getMonth(),sel:todayKey(),statMode:'month',statY:now.getFullYear(),statM:now.getMonth()};
 
 /* ---------- Tabs ---------- */
-const TITLES={cal:'Calendar',stats:'Graphs',acts:'Activities',set:'Settings'};
+const TITLES={cal:'Calendar',stats:'Graphs',recs:'Records',acts:'Activities',set:'Settings'};
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;show(b.dataset.v)});
 function show(v){
   ui.view=v;
@@ -317,7 +381,7 @@ function show(v){
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   $('#pageTitle').textContent=TITLES[v]; window.scrollTo(0,0); render();
 }
-function render(){({cal:renderCal,stats:renderStats,acts:renderActs,set:renderSet})[ui.view]()}
+function render(){({cal:renderCal,stats:renderStats,recs:renderRecs,acts:renderActs,set:renderSet})[ui.view]()}
 
 /* ---------- Calendar ---------- */
 function renderCal(){
@@ -336,6 +400,7 @@ function renderCal(){
     h+='<button class="day'+(k===tk?' today':'')+(k===ui.sel?' sel':'')+(k>tk?' future':'')+'" data-k="'+k+'" aria-label="'+esc(prettyDate(k))+', '+logs.length+' logged"><span class="n">'+d+'</span><span class="dots">'+dots+'</span></button>';
   }
   $('#grid').innerHTML=h;
+  renderTarget();
   renderDay(map);
 }
 function renderDay(map){
@@ -354,7 +419,7 @@ function renderDay(map){
 $('#grid').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b)return;ui.sel=b.dataset.k;renderCal()});
 $('#dayLogs').addEventListener('click',e=>{
   const dup=e.target.closest('[data-dup]'), del=e.target.closest('[data-del]');
-  if(dup){const l=state.logs.find(x=>x.id===dup.dataset.dup);if(l){state.logs.push({...l,id:uid(),modifierIds:[...l.modifierIds],created:Date.now()});save();renderCal();toast('Logged again')}}
+  if(dup){const l=state.logs.find(x=>x.id===dup.dataset.dup);if(l){addLog({...l,id:uid(),modifierIds:[...l.modifierIds],created:Date.now()},'Logged again')}}
   if(del){const l=state.logs.find(x=>x.id===del.dataset.del);if(l&&confirm('Delete “'+comboName(l)+'”?')){state.logs=state.logs.filter(x=>x!==l);save();renderCal()}}
 });
 function shiftMonth(n){let m=ui.calM+n,y=ui.calY;if(m<0){m=11;y--}if(m>11){m=0;y++}ui.calM=m;ui.calY=y;renderCal()}
@@ -366,6 +431,132 @@ $('#todayBtn').onclick=()=>{const t=new Date();ui.calY=t.getFullYear();ui.calM=t
   g.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;
     if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)shiftMonth(dx<0?1:-1);x0=null},{passive:true});
 })();
+
+/* ---------- Target and records ----------
+   An active day is a day with at least one log. Logs dated in the future are
+   ignored here until the day arrives: no credit for good intentions. */
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+const monthName=k=>{const [y,m]=k.split('-').map(Number);return MONTHS[m-1]+' '+y};
+const comboKey=l=>l.activityId+'|'+[...l.modifierIds].sort().join(',');
+function tally(){
+  const tk=todayKey(), days={}, months={}; let first=null;
+  for(const l of state.logs){
+    if(l.date>tk)continue;
+    if(!first||l.date<first)first=l.date;
+    days[l.date]=(days[l.date]||0)+1;
+    const k=l.date.slice(0,7), m=months[k]||(months[k]={days:new Set(),sessions:0,combos:new Map()});
+    m.days.add(l.date); m.sessions++; m.combos.set(comboKey(l),l);
+  }
+  return {tk,cur:tk.slice(0,7),days,months,first};
+}
+/* Today only counts towards the pace once something is logged, so nobody is
+   told off at breakfast for a day that has barely started. */
+function monthPosition(t,k){
+  const [y,m]=k.split('-').map(Number), N=new Date(y,m,0).getDate(), done=t.months[k]?t.months[k].days.size:0;
+  const ref=k<t.cur?N:Number(t.tk.slice(8))-(t.days[t.tk]?0:1);
+  return {N,done,ref,left:N-ref};
+}
+function targetInfo(t,k){
+  const T=state.settings.target, p=monthPosition(t,k), {N,done,ref,left}=p, past=k<t.cur;
+  const need=Math.round(T*ref/N), diff=done-need, toGo=T-done, spare=left-toGo;
+  const started=t.first&&t.first.slice(0,7)===k&&N-Number(t.first.slice(8))+1<T;
+  const o={T,done,need,mark:past||toGo<=0?null:need/T};
+  if(toGo<=0){
+    o.cls='good'; o.status='Target hit';
+    o.text=(toGo<0?plural(-toGo,'day')+' over. ':'')+(past?'Job done.':left?plural(left,'day')+' left to show off.':'Bang on the last day of the month.');
+    if(past&&!toGo)o.text='Bang on. Not a day wasted.';
+    if(!past&&!left&&toGo<0)o.text=plural(-toGo,'day')+' over. Job done.';
+  }else if(started){
+    o.cls='muted'; o.status='Part month';
+    o.text='Logging only began on '+Number(t.first.slice(8))+' '+MONTHS[Number(k.slice(5))-1]+', so this one doesn’t count against you.';
+  }else if(past){
+    o.cls='bad'; o.status='Missed by '+toGo; o.text='The sofa won that one.';
+  }else if(spare<0){
+    o.cls='bad'; o.status='Out of reach';
+    o.text=left?'Even a perfect finish only gets you to '+(done+left)+'. Do it anyway.':'Finished '+toGo+' short. There’s always next month.';
+  }else{
+    o.cls=diff<0?'bad':'good';
+    o.status=diff>0?diff+' ahead':diff<0?-diff+' behind':'On pace';
+    o.text='You should be on '+need+' by now. '+toGo+' to go with '+plural(left,'day')+' left'+(t.days[t.tk]?'':', today included')+', so '+
+      (spare?'you can afford '+plural(spare,'rest day')+'.':'no more rest days.');
+  }
+  return o;
+}
+function renderTarget(){
+  const t=tally(), k=ui.calY+'-'+pad(ui.calM+1), el=$('#target');
+  if(k>t.cur||!t.first||k<t.first.slice(0,7)){el.innerHTML='';return}
+  const o=targetInfo(t,k);
+  el.innerHTML='<div class="card tgt"><div class="top"><span><b>'+o.done+'</b> <span class="muted">of '+o.T+' active days</span></span><span class="status '+o.cls+'">'+o.status+'</span></div>'+
+    '<div class="track '+o.cls+'"><div class="fill" style="width:'+Math.min(100,o.done/o.T*100)+'%"></div>'+(o.mark===null?'':'<div class="mark" style="left:'+Math.min(100,o.mark*100)+'%"></div>')+'</div>'+
+    '<div class="muted small">'+o.text+'</div></div>';
+}
+/* Best value over a set of months, with every month that reached it */
+function bestMonth(t,val,keys){
+  let n=0,at=[]; for(const k of keys.sort()){const v=val(t.months[k]);if(v>n){n=v;at=[k]}else if(v===n&&n)at.push(k)}
+  return {n,at};
+}
+const VAL={days:m=>m.days.size,sessions:m=>m.sessions,combos:m=>m.combos.size};
+function chase(t,what){ // how this month compares with the best of the earlier ones
+  const past=bestMonth(t,VAL[what],Object.keys(t.months).filter(k=>k<t.cur));
+  const now=t.months[t.cur]?VAL[what](t.months[t.cur]):0, p=monthPosition(t,t.cur), toBeat=past.n+1-now;
+  const lead='This month: '+now+'. ';
+  if(!past.n)return ['muted',lead+'No earlier month to beat, so it’s yours by default.'];
+  if(now>past.n)return ['good',lead+'New record. The old one was '+past.n+', in '+monthName(past.at[0])+'.'];
+  if(what==='days'&&now+p.left<past.n)return ['muted',lead+'The record is safe until next month.'];
+  if(what==='days'&&now+p.left===past.n)return ['warn',lead+(p.left?'You can equal the record, but only with no days off.':'You’ve equalled the record.')];
+  if(now===past.n)return ['good',lead+'Level with the record. One more takes it.'];
+  const more=toBeat+' more to beat it.';
+  if(what==='combos')return ['warn',lead+toBeat+' more different '+(toBeat===1?'one':'ones')+' to beat it.'];
+  if(!p.left)return ['muted',lead+more];
+  if(p.ref<5)return ['muted',lead+'Too early to call. '+more];
+  const proj=now+Math.round(now/p.ref*p.left);
+  return proj>past.n?['good',lead+'On track for a record, heading for about '+proj+'. '+more]
+    :['warn',lead+'Not on track, heading for about '+proj+'. '+more];
+}
+function streaks(t){
+  const next=k=>{const d=parseKey(k);d.setDate(d.getDate()+1);return dkey(d.getFullYear(),d.getMonth(),d.getDate())};
+  let best=0,end=null,run=0,prev=null;
+  for(const k of Object.keys(t.days).sort()){run=prev&&next(prev)===k?run+1:1;if(run>=best){best=run;end=k}prev=k}
+  const now=prev&&(prev===t.tk||next(prev)===t.tk)?run:0;
+  return {best,end,now};
+}
+function renderRecs(){
+  const t=tally(), el=$('#recs'), keys=Object.keys(t.months);
+  if(!keys.length){el.innerHTML='<div class="card empty">Nothing logged yet, so every record is there for the taking.</div>';return}
+  const held=b=>b.at.map(k=>monthName(k)+(k===t.cur?' so far':'')).slice(-3).join(', ')+(b.at.length>3?' and '+(b.at.length-3)+' earlier':'');
+  const card=(title,v,sub,now)=>'<div class="card rec"><div class="t">'+title+'</div><div class="v">'+v+'</div><div class="muted small">'+sub+'</div>'+(now?'<div class="now '+now[0]+'">'+now[1]+'</div>':'')+'</div>';
+  const mc=(title,what,unit)=>{const b=bestMonth(t,VAL[what],keys.slice());return card(title,plural(b.n,unit),held(b),chase(t,what))};
+  // Best day: ties are normal, so show how often it has been done and the latest
+  const top=Math.max(...Object.values(t.days)), at=Object.keys(t.days).filter(k=>t.days[k]===top).sort(), today=t.days[t.tk]||0;
+  const prevTop=Math.max(0,...Object.keys(t.days).filter(k=>k!==t.tk).map(k=>t.days[k]));
+  const dayNow=!prevTop?null:today>prevTop?['good','Today is a new record.']:today===prevTop?['good','Today has equalled it. One more and it’s a new record.']
+    :['muted','Today: '+today+'. '+(top-today)+' more to equal it.'];
+  const s=streaks(t);
+  // Combinations done before but not yet this month
+  const cur=t.months[t.cur]?t.months[t.cur].combos:new Map(), missing=new Map();
+  keys.forEach(k=>t.months[k].combos.forEach((l,c)=>{const a=actById(l.activityId);if(!cur.has(c)&&a&&!a.archived&&!l.modifierIds.some(id=>(modById(id)||{}).archived))missing.set(c,comboName(l))}));
+  const miss=[...missing.values()], v=chase(t,'combos');
+  if(miss.length)v[1]+='<div class="muted small" style="margin-top:4px">Not done yet this month: '+miss.slice(0,4).map(esc).join(', ')+(miss.length>4?' and '+(miss.length-4)+' more':'')+'.</div>';
+  const vb=bestMonth(t,VAL.combos,keys.slice());
+  // Months that hit the target. The current one joins in once it gets there.
+  const T=state.settings.target, hit=keys.filter(k=>t.months[k].days.size>=T);
+  const full=[]; for(let d=new Date(parseKey(t.first).getFullYear(),parseKey(t.first).getMonth(),1);;d.setMonth(d.getMonth()+1)){const k=d.getFullYear()+'-'+pad(d.getMonth()+1);if(k>t.cur)break;const o=targetInfo(t,k);if(k===t.cur?o.done>=T:o.status!=='Part month')full.push(k)}
+  el.innerHTML=mc('Record month','days','active day')+
+    mc('Busiest month','sessions','session')+
+    card('Best day',plural(top,'session'),at.length>1?'Done '+at.length+' times, most recently '+prettyDate(at[at.length-1]):prettyDate(at[0]),dayNow)+
+    card('Variety month',vb.n+' different',held(vb)+'. Each combination counts separately.',v)+
+    card('Longest streak',plural(s.best,'day'),s.now===s.best?'Still going':'Ended '+prettyDate(s.end),s.now===s.best?['good','That’s the one you’re on now. Don’t stop.']:['muted','Current streak: '+plural(s.now,'day')+'.'])+
+    card('Months on target',full.length?hit.length+' of '+full.length:'None yet','Months with at least '+T+' active days'+(full.includes(t.cur)?'':', not counting this one yet'));
+}
+/* Every log goes through here, so that targets and records get announced */
+function addLog(l,msg){
+  const T=state.settings.target, snap=()=>{const t=tally(),m=t.months[t.cur],past=n=>bestMonth(t,VAL[n],Object.keys(t.months).filter(k=>k<t.cur)).n;
+    return {days:m?m.days.size:0,rec:past('days'),variety:m?m.combos.size:0,vrec:past('combos'),top:Math.max(0,...Object.values(t.days))}};
+  const a=snap(); state.logs.push(l); save(); const b=snap(); renderCal();
+  const news=a.days<T&&b.days>=T?'Target hit: '+T+' active days':b.rec&&a.days<=a.rec&&b.days>b.rec?'New record month: '+b.days+' active days'
+    :a.top&&b.top>a.top?'New best day: '+b.top+' sessions':b.vrec&&a.variety<=a.vrec&&b.variety>b.vrec?'New variety record: '+b.variety+' different':'';
+  toast(news||msg,news?3500:0);
+}
 
 /* ---------- Sheet ---------- */
 function openSheet(html,bind){$('#sheetBody').innerHTML=html;$('#backdrop').classList.add('on');$('#sheet').classList.add('on');$('#sheet').scrollTop=0;bind&&bind($('#sheetBody'))}
@@ -399,8 +590,8 @@ function openLogSheet(){
       b.querySelector('[data-x]').onclick=closeSheet;
       b.querySelector('[data-ok]').onclick=()=>{
         const order=state.modifiers.map(m=>m.id);
-        state.logs.push({id:uid(),date:ui.sel,activityId:sel.a,modifierIds:[...sel.m].sort((x,y)=>order.indexOf(x)-order.indexOf(y)),note:b.querySelector('#note').value.trim(),created:Date.now()});
-        save();closeSheet();renderCal();toast('Logged');
+        addLog({id:uid(),date:ui.sel,activityId:sel.a,modifierIds:[...sel.m].sort((x,y)=>order.indexOf(x)-order.indexOf(y)),note:b.querySelector('#note').value.trim(),created:Date.now()},'Logged');
+        closeSheet();
       };
       paint();
     });
@@ -557,17 +748,23 @@ function topRound(x,y,w,h,r){r=Math.min(r,h);return 'M'+x+','+(y+h)+'V'+(y+r)+'Q
 function renderSet(){
   const lb=state.settings.lastBackup;
   $('#backupInfo').textContent=lb?'Last backup: '+prettyDate(lb.slice(0,10))+'.':'No backup exported yet. Living dangerously.';
+  $('#tgtVal').textContent=state.settings.target;
   $('#wsMon').checked=state.settings.weekStart===1;
   $('#showArch').checked=!!state.settings.showArchived;
   const first=state.logs.map(l=>l.date).sort()[0];
   $('#dataInfo').textContent=state.logs.length+' logs across '+state.activities.length+' activities and '+state.modifiers.length+' modifiers'+(first?', going back to '+prettyDate(first):'')+'.';
+  const cd=new Date(state.meta.created);
+  $('#whereInfo').textContent='Running as '+(IS_APP?'the Home Screen app':'a browser tab')+'. This copy of the data was started on '+cd.getDate()+' '+MONTHS[cd.getMonth()]+' '+cd.getFullYear()+(persisted===true?', and the phone has agreed to keep it.':'.');
 }
+function stepTarget(n){state.settings.target=Math.min(28,Math.max(1,state.settings.target+n));save();renderSet()}
+$('#tgtDown').onclick=()=>stepTarget(-1);
+$('#tgtUp').onclick=()=>stepTarget(1);
 $('#wsMon').onchange=e=>{state.settings.weekStart=e.target.checked?1:0;save()};
 $('#showArch').onchange=e=>{state.settings.showArchived=e.target.checked;save()};
 $('#exportBtn').onclick=async()=>{
   const tk=todayKey(); const data=JSON.stringify({app:'activity-tracker',exported:new Date().toISOString(),...state},null,2);
   const name='activity-tracker-backup-'+tk+'.json';
-  const done=()=>{state.settings.lastBackup=tk;save();renderSet()};
+  const done=()=>{state.settings.lastBackup=tk;save();renderSet();renderWarn()};
   try{
     const file=new File([data],name,{type:'application/json'});
     if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});done();toast('Backup exported');return}
